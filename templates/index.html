@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Matcher | Smart Analysis</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --background: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-main: #f8fafc;
+            --text-dim: #94a3b8;
+            --accent: #22d3ee;
+            --success: #10b981;
+            --error: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.1) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(34, 211, 238, 0.1) 0px, transparent 50%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 650px;
+            padding: 2rem;
+            z-index: 10;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(to right, #6366f1, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: var(--text-dim);
+        }
+
+        .matcher-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover {
+            border-color: var(--primary);
+            background: rgba(99, 102, 241, 0.05);
+        }
+
+        .upload-area input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .upload-icon {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            transition: transform 0.3s ease;
+        }
+
+        .upload-area:hover .upload-icon {
+            transform: translateY(-5px);
+        }
+
+        textarea {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 1rem;
+            color: white;
+            height: 120px;
+            resize: none;
+            transition: focus 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: linear-gradient(to right, var(--primary), #8b5cf6);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 1.5rem;
+            transition: transform 0.2s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        #results {
+            display: none;
+            margin-top: 2.5rem;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+        }
+
+        .score-circle {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: conic-gradient(var(--primary) 0%, #1e293b 0%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .score-circle::after {
+            content: '';
+            position: absolute;
+            width: 75px;
+            height: 75px;
+            background: var(--background);
+            border-radius: 50%;
+        }
+
+        .score-val {
+            position: relative;
+            z-index: 2;
+            font-size: 1.4rem;
+            font-weight: 800;
+        }
+
+        .metrics {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex: 1;
+            padding-left: 1.5rem;
+        }
+
+        .metric-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        .metric-item span {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .skill-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .skill-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--text-dim);
+            margin-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.3rem;
+        }
+
+        .skill-tag {
+            display: inline-block;
+            padding: 0.3rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            margin: 2px;
+            font-weight: 600;
+        }
+
+        .tag-matched {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+        }
+
+        .tag-missing {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--error);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>AI Resume Matcher</h1>
+        </header>
+
+        <div class="matcher-card">
+            <form id="matchForm">
+                <label>1. Upload PDF Resume</label>
+                <div class="upload-area" id="dropArea">
+                    <input type="file" id="resume" name="resume" accept=".pdf" required>
+                    <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+                    <p id="fileName">Select or drag PDF</p>
+                </div>
+
+                <label>2. Paste Job Description</label>
+                <textarea id="jd" name="job_description" placeholder="Requirements, Tech Stack, Role detail..."
+                    required></textarea>
+
+                <button type="submit" class="submit-btn" id="subBtn">Process AI Analysis</button>
+            </form>
+
+            <div id="results">
+                <div class="result-head">
+                    <div class="score-circle" id="circle">
+                        <span class="score-val" id="score">0%</span>
+                    </div>
+                    <div class="metrics">
+                        <div class="metric-item">Context Fit: <span id="semanticVal">0%</span></div>
+                        <div class="metric-item">Hard Skills: <span id="keywordVal">0%</span></div>
+                        <div id="msg"
+                            style="font-size: 0.7rem; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 0.3rem;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="skill-grid">
+                    <div>
+                        <div class="skill-title">MATCHED KEYWORDS</div>
+                        <div id="matched"></div>
+                    </div>
+                    <div>
+                        <div class="skill-title">GAPS FOUND</div>
+                        <div id="missing"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('matchForm');
+        document.getElementById('resume').addEventListener('change', e => {
+            document.getElementById('fileName').innerText = e.target.files[0].name;
+            document.getElementById('fileName').style.color = 'var(--accent)';
+        });
+
+        form.onsubmit = async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('subBtn');
+            btn.innerText = "Processing AI Analysis...";
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/match', { method: 'POST', body: new FormData(form) });
+                const data = await res.json();
+
+                if (res.ok) {
+                    document.getElementById('results').style.display = 'block';
+                    document.getElementById('score').innerText = data.score + '%';
+                    document.getElementById('semanticVal').innerText = data.semantic_score + '%';
+                    document.getElementById('keywordVal').innerText = data.keyword_score + '%';
+                    document.getElementById('msg').innerText = data.message;
+                    document.getElementById('circle').style.background = `conic-gradient(var(--primary) ${data.score}%, #1e293b 0%)`;
+
+                    const draw = (id, list, cls) => {
+                        const el = document.getElementById(id);
+                        el.innerHTML = list.length ? list.map(s => `<span class="skill-tag ${cls}">${s.toUpperCase()}</span>`).join('') : '<span style="font-size: 0.6rem; color: var(--text-dim);">No specific keywords found. Analysis relies on context.</span>';
+                    };
+                    draw('matched', data.matched, 'tag-matched');
+                    draw('missing', data.missing, 'tag-missing');
+
+                    document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+                } else {
+                    alert(data.error);
+                }
+            } catch (err) {
+                alert("Server error. Check your connection.");
+            } finally {
+                btn.innerText = "Process AI Analysis";
+                btn.disabled = false;
+            }
+        };
+    </script>
+</body>
+
+</html>
